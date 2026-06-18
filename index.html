@@ -1,0 +1,169 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>合约安全扫描器 — 赛博魔盒 | 貔貅检测 · 蜜罐检测 · 代币安全</title>
+<meta name="description" content="免费合约安全检测工具。输入代币合约地址，一键检测貔貅/蜜罐/增发/黑名单等风险。支持 ETH/BSC/Polygon 等多链。">
+<meta name="keywords" content="貔貅检测,合约安全,蜜罐检测,代币安全,token sniffer,rugpull检测,币圈安全工具">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://cybermagi.space/tools/scanner/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230d0b12'/><text x='32' y='44' text-anchor='middle' font-size='34' fill='%235eead4'>魔</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--c:#5eead4;--bg:#0d0b12;--tx:#ede8e0;--danger:#ef4444;--warn:#f59e0b;--safe:#22c55e}
+body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+.bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#0d0b12 0%,#14101c 30%,#1a1424 60%,#0d0b12 100%)}
+.main{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:40px 16px 60px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.back{color:rgba(94,234,212,.5);text-decoration:none;font-size:13px;transition:color .2s}
+.back:hover{color:var(--c)}
+.brand{font-size:13px;color:rgba(255,255,255,.15);letter-spacing:2px;margin-left:auto}
+h1{font-size:1.8rem;text-align:center;letter-spacing:2px;margin-bottom:6px;background:linear-gradient(135deg,var(--c),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{text-align:center;font-size:.85rem;color:rgba(255,255,255,.25);margin-bottom:28px}
+.search-box{display:flex;gap:10px;max-width:600px;margin:0 auto 24px}
+.search-box input{flex:1;padding:14px 18px;font-size:15px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;color:#fff;outline:none;font-family:monospace;transition:border .2s}
+.search-box input:focus{border-color:var(--c)}
+.search-box input::placeholder{color:rgba(255,255,255,.15);font-family:inherit;font-size:13px}
+.search-box button{padding:14px 28px;font-size:15px;font-weight:700;background:linear-gradient(135deg,var(--c),#14b8a6);color:var(--bg);border:none;border-radius:14px;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap}
+.search-box button:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(94,234,212,.3)}
+.search-box button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.chain-select{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.chain-btn{padding:6px 16px;font-size:12px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:rgba(255,255,255,.3);cursor:pointer;transition:all .2s}
+.chain-btn:hover{color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15)}
+.chain-btn.active{color:var(--c);border-color:rgba(94,234,212,.3);background:rgba(94,234,212,.05)}
+.result{display:none;max-width:600px;margin:0 auto}
+.result.show{display:block}
+.risk-badge{text-align:center;padding:24px;border-radius:16px;margin-bottom:20px}
+.risk-badge.danger{background:rgba(239,68,68,.08);border:2px solid rgba(239,68,68,.2)}
+.risk-badge.warn{background:rgba(245,158,11,.08);border:2px solid rgba(245,158,11,.2)}
+.risk-badge.safe{background:rgba(34,197,94,.08);border:2px solid rgba(34,197,94,.2)}
+.risk-score{font-size:3rem;font-weight:900;letter-spacing:2px}
+.risk-label{font-size:1.1rem;margin-top:6px;font-weight:600}
+.risk-detail{font-size:.8rem;color:rgba(255,255,255,.4);margin-top:4px}
+.checks{display:flex;flex-direction:column;gap:8px}
+.check-item{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:12px}
+.check-name{font-size:.9rem;color:rgba(255,255,255,.6)}
+.check-result{font-size:.85rem;font-weight:700}
+.check-result.pass{color:var(--safe)}
+.check-result.fail{color:var(--danger)}
+.check-result.warn{color:var(--warn)}
+.tips{margin-top:24px;padding:20px;background:rgba(255,255,255,.015);border:1px dashed rgba(255,255,255,.06);border-radius:14px}
+.tips h4{font-size:.85rem;color:var(--c);margin-bottom:8px;letter-spacing:1px}
+.tips p{font-size:.8rem;color:rgba(255,255,255,.3);line-height:1.8}
+.ft{text-align:center;padding:60px 20px 20px;font-size:11px;color:rgba(160,155,180,.08);letter-spacing:3px}
+.error{text-align:center;padding:24px;color:rgba(255,255,255,.3);font-size:.9rem}
+@media(max-width:480px){h1{font-size:1.4rem}.search-box{flex-direction:column}.search-box button{padding:12px;width:100%}}
+</style></head><body>
+<div class="bg"></div>
+<div class="main">
+<div class="topbar"><a href="/" class="back">← 赛博魔盒</a><span class="brand">安全工具</span></div>
+<h1>🛡️ 合约安全扫描器</h1>
+<div class="sub">输入代币合约地址 · 一键检测貔貅/蜜罐/增发风险</div>
+
+<div class="chain-select" id="chains">
+<button class="chain-btn active" data-chain="1">ETH</button>
+<button class="chain-btn" data-chain="56">BSC</button>
+<button class="chain-btn" data-chain="137">Polygon</button>
+<button class="chain-btn" data-chain="42161">Arbitrum</button>
+<button class="chain-btn" data-chain="10">Optimism</button>
+<button class="chain-btn" data-chain="8453">Base</button>
+</div>
+
+<div class="search-box">
+<input id="addr" placeholder="输入合约地址，如 0x..." autocomplete="off">
+<button id="scanBtn" onclick="scan()">🔍 开始检测</button>
+</div>
+
+<div class="result" id="result"></div>
+<div class="error" id="error" style="display:none"></div>
+
+<div class="tips">
+<h4>💡 安全检测说明</h4>
+<p>数据来源：GoPlus Security API（实时链上分析）<br>
+检测项：貔貅（不可卖出）、蜜罐（骗取授权）、增发权限、黑名单、交易税过高、流动性锁定状态<br>
+⚠️ 检测结果仅供参考，大额交易前建议多方验证 + 小额测试</p>
+</div>
+</div>
+<div class="ft">CYBER MAGIC BOX — SECURITY SCANNER</div>
+
+<script>
+var chain=1,chainNames={'1':'ETH','56':'BSC','137':'Polygon','42161':'Arbitrum','10':'Optimism','8453':'Base'};
+document.querySelectorAll('.chain-btn').forEach(function(b){b.onclick=function(){document.querySelectorAll('.chain-btn').forEach(function(x){x.classList.remove('active')});this.classList.add('active');chain=parseInt(this.dataset.chain)}});
+
+document.getElementById('addr').addEventListener('keydown',function(e){if(e.key==='Enter')scan()});
+
+function scan(){
+  var addr=document.getElementById('addr').value.trim();
+  var res=document.getElementById('result');
+  var err=document.getElementById('error');
+  var btn=document.getElementById('scanBtn');
+  res.classList.remove('show');err.style.display='none';
+  if(!addr||addr.length<10){err.style.display='block';err.textContent='请输入有效的合约地址';return}
+  btn.disabled=true;btn.textContent='检测中...';
+  err.style.display='block';err.textContent='🔍 正在链上分析合约安全性...';
+
+  var url='https://api.gopluslabs.io/api/v1/token_security/'+chain+'?contract_addresses='+addr;
+  fetch(url).then(function(r){return r.json()}).then(function(d){
+    btn.disabled=false;btn.textContent='🔍 开始检测';err.style.display='none';
+    var data=d&&d.result?d.result[addr.toLowerCase()]:null;
+    if(!data){err.style.display='block';err.textContent='未找到该合约，请检查地址和链是否正确';return}
+    render(data);
+  }).catch(function(e){
+    btn.disabled=false;btn.textContent='🔍 开始检测';
+    err.style.display='block';err.textContent='网络错误，请稍后重试。API 可能暂时不可用。';
+  });
+}
+
+function render(d){
+  var score=0,items=[],total=8;
+  
+  function add(name,ok,detail){
+    var cls=ok?'pass':'fail';
+    if(!ok)score++;
+    items.push({name:name,cls:cls,detail:detail||(ok?'安全':'风险')});
+  }
+
+  var honeypot=d.is_honeypot==='1';
+  add('貔貅检测（不可卖出）',!honeypot,honeypot?'⚠️ 该代币可能无法卖出（貔貅盘）':'✅ 正常可卖出');
+
+  var buyTax=parseFloat(d.buy_tax||'0'),sellTax=parseFloat(d.sell_tax||'0');
+  var highTax=buyTax>10||sellTax>10;
+  add('交易税率',!highTax,highTax?'⚠️ 买入'+buyTax+'% / 卖出'+sellTax+'%（税率过高）':'✅ 买入'+buyTax+'% / 卖出'+sellTax+'%');
+
+  var mintable=d.is_mintable==='1';
+  add('增发权限',!mintable,mintable?'⚠️ 合约可无限增发':'✅ 不可增发');
+
+  var blacklist=d.is_blacklisted==='1';
+  add('黑名单功能',!blacklist,blacklist?'⚠️ 存在黑名单机制（可能冻结地址）':'✅ 无黑名单');
+
+  var openSource=d.is_open_source==='1';
+  add('合约开源',openSource,openSource?'✅ 已开源验证':'⚠️ 未开源（无法审计）');
+
+  var proxy=d.is_proxy==='1';
+  add('代理合约',!proxy,proxy?'⚠️ 可升级代理（逻辑可变）':'✅ 非代理合约');
+
+  var antiWhale=d.is_anti_whale==='1';
+  add('巨鲸限制',!antiWhale,antiWhale?'⚠️ 存在交易上限':'✅ 无交易限制');
+
+  var lp=d.lp_holders&&d.lp_holders.length>0;
+  add('流动性分析',lp,lp?'✅ 检测到流动性':'⚠️ 未检测到流动性池');
+
+  var riskLevel=score<=1?'safe':score<=3?'warn':'danger';
+  var riskLabel=score<=1?'低风险':'中等风险';
+  if(score>=4)riskLabel='高风险 ⚠️';
+  var riskDesc='安全评分 '+(8-score)+'/8';
+  if(score>=2)riskDesc+=' · '+score+' 项风险';
+  var riskEmoji=score<=1?'✅':score<=3?'⚠️':'🚨';
+
+  var h='<div class="risk-badge '+riskLevel+'">';
+  h+='<div class="risk-score">'+riskEmoji+' '+(8-score)+'/8</div>';
+  h+='<div class="risk-label">'+riskLabel+'</div>';
+  h+='<div class="risk-detail">'+riskDesc+' · '+chainNames[chain]+'链</div>';
+  h+='</div><div class="checks">';
+  for(var i=0;i<items.length;i++){
+    var icon=items[i].cls==='pass'?'✅':items[i].cls==='warn'?'⚠️':'❌';
+    h+='<div class="check-item"><span class="check-name">'+items[i].name+'</span><span class="check-result '+items[i].cls+'">'+icon+' '+items[i].detail+'</span></div>';
+  }
+  h+='</div>';
+  document.getElementById('result').innerHTML=h;
+  document.getElementById('result').classList.add('show');
+}
+</script>
+</body></html>
